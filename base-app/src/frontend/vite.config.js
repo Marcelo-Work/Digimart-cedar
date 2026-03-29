@@ -7,13 +7,10 @@ export default defineConfig({
     port: 5173,
     host: true,
     proxy: {
-      '/api': 'http://backend:3000',
-      '/health': 'http://backend:3000',
-      '/media': 'http://backend:3000'
+      '/api': 'http://localhost:3000',  // Must be localhost, NOT 'backend'
+      '/health': 'http://localhost:3000',
+      '/media': 'http://localhost:3000'
     }
   },
-  build: {
-    outDir: 'dist',
-    sourcemap: false
-  }
+  build: { outDir: 'dist', sourcemap: false }
 })

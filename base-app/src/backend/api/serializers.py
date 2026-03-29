@@ -4,12 +4,9 @@ from .models import User, Product, Order, OrderItem, Cart
 class UserSerializer(serializers.ModelSerializer):
     class Meta:
         model = User
-        fields = ['id', 'email', 'username', 'first_name', 'last_name', 'role', 'avatar']
-        extra_kwargs = {'password': {'write_only': True}}
-    
-    def create(self, validated_data):
-        user = User.objects.create_user(**validated_data)
-        return user
+       
+        fields = ['id', 'username', 'email', 'role', 'avatar']
+        read_only_fields = ['id']
 
 class ProductSerializer(serializers.ModelSerializer):
     vendor_name = serializers.CharField(source='vendor.username', read_only=True)
@@ -23,14 +20,15 @@ class OrderItemSerializer(serializers.ModelSerializer):
     
     class Meta:
         model = OrderItem
-        fields = ['id', 'product', 'product_title', 'quantity', 'license_key']
+        fields = ['id', 'order', 'product', 'product_title', 'quantity', 'license_key']
 
 class OrderSerializer(serializers.ModelSerializer):
     items = OrderItemSerializer(many=True, read_only=True)
+    user_name = serializers.CharField(source='user.username', read_only=True)
     
     class Meta:
         model = Order
-        fields = ['id', 'user', 'total_amount', 'status', 'created_at', 'items']
+        fields = ['id', 'user', 'user_name', 'total_amount', 'status', 'items', 'created_at']
 
 class CartSerializer(serializers.ModelSerializer):
     class Meta:
