@@ -1,54 +1,102 @@
-from api.models import User, Product, Cart
+import os
+import sys
 
-customer = User.objects.create_user(
-    email='customer@public.com',
-    username='customer_public',
-    password='PublicPass123!',
-    first_name='John',
-    last_name='Doe',
-    role='customer'
-)
+current_dir = os.path.dirname(os.path.abspath(__file__))
+parent_dir = os.path.dirname(current_dir)
+sys.path.insert(0, parent_dir)
 
-vendor = User.objects.create_user(
-    email='vendor@public.com',
-    username='vendor_public',
-    password='PublicPass123!',
-    first_name='Jane',
-    last_name='Smith',
-    role='vendor'
-)
+os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'config.settings')
 
-admin = User.objects.create_user(
-    email='admin@public.com',
-    username='admin_public',
-    password='PublicPass123!',
-    first_name='Admin',
-    last_name='User',
-    role='admin'
-)
+try:
+    import django
+    django.setup()
+    print("✅ Django setup successful!")
+except Exception as e:
+    print(f"❌ CRITICAL ERROR: Django setup failed! {e}")
+    print(f"Current Path: {sys.path}")
+    sys.exit(1)
+try:
+    from api.models import User, Product
+    print("✅ Models imported successfully!")
+except Exception as e:
+    print(f"❌ CRITICAL ERROR: Could not import models! {e}")
+    sys.exit(1)
 
-products_data = [
-    {'title': 'Software License A', 'price': '29.99', 'description': 'Premium software license'},
-    {'title': 'Ebook Bundle B', 'price': '19.99', 'description': 'Collection of ebooks'},
-    {'title': 'Design Asset C', 'price': '49.99', 'description': 'Professional design templates'},
-    {'title': 'Course Access D', 'price': '99.99', 'description': 'Online course subscription'},
-    {'title': 'Plugin Pack E', 'price': '39.99', 'description': 'Developer plugins'},
-    {'title': 'Stock Photos F', 'price': '24.99', 'description': 'High resolution images'},
-    {'title': 'Font Collection G', 'price': '34.99', 'description': 'Premium fonts'},
-    {'title': 'Video Template H', 'price': '59.99', 'description': 'Video editing templates'},
-    {'title': 'Music Pack I', 'price': '44.99', 'description': 'Royalty free music'},
-    {'title': 'Icon Set J', 'price': '14.99', 'description': 'UI icon collection'},
-]
+def seed_data():
+    print("\n🌱 === STARTING PUBLIC SEED ===")
+    
+    users_to_create = [
+        {"username": "admin_public", "email": "admin@public.com", "pwd": "AdminPass123!", "role": "admin", "is_staff": True},
+        {"username": "vendor_public", "email": "vendor@public.com", "pwd": "VendorPass123!", "role": "vendor", "is_staff": False},
+        {"username": "customer_public", "email": "customer@public.com", "pwd": "PublicPass123!", "role": "customer", "is_staff": False},
+    ]
 
-for prod in products_data:
-    Product.objects.create(
-        title=prod['title'],
-        description=prod['description'],
-        price=prod['price'],
-        file_url=f'/downloads/{prod["title"].lower().replace(" ", "-")}',
-        vendor=vendor
-    )
+    created_users = {}
 
-Cart.objects.create(user=customer, items=[])
+    for u_data in users_to_create:
+        user, created = User.objects.get_or_create(username=u_data["username"])
+        
+        user.set_password(u_data["pwd"])
+        user.email = u_data["email"]
+        user.is_staff = u_data.get("is_staff", False)
+        
+        if hasattr(user, 'role'):
+            user.role = u_data["role"]
+        
+        user.save()
+        
+        status = "Created" if created else "Updated"
+        print(f"   ✅ {status} User: {u_data['username']} ({u_data['role']})")
+        created_users[u_data["role"]] = user
 
-print("✅ Public seed completed!")
+  
+    print("\n   📦 Creating Products...")
+    
+    vendor = created_users.get("vendor")
+    if not vendor:
+        print("   ⚠️ Warning: Vendor user not found! Trying to fetch any user...")
+        vendor = User.objects.filter(is_staff=False).first()
+        if not vendor:
+            print("   ❌ ERROR: No vendor user available to assign products!")
+            return
+
+    products_list = [
+        "Premium Wireless Headphones",
+        "Mechanical Gaming Keyboard",
+        "4K Ultra HD Monitor",
+        "Ergonomic Office Chair",
+        "USB-C Hub Adapter"
+    ]
+
+    count = 0
+    for title in products_list:
+        obj, created = Product.objects.get_or_create(
+            title=title,
+            defaults={
+                "price": "99.00",
+                "description": f"High quality {title} for sale.",
+                "vendor": vendor,
+                "file_url": "https://via.placeholder.com/300?text=" + title.replace(" ", "+")
+            }
+        )
+        if created:
+            count += 1
+            print(f"      ➕ Created: {title}")
+        else:
+            print(f"      ⏭️  Exists: {title}")
+
+    print(f"\n🎉 === SEED COMPLETE ===")
+    print(f"   Total Users: {User.objects.count()}")
+    print(f"   Total Products: {Product.objects.count()}")
+    print(f"   New Products Added: {count}")
+    print("   Login with: customer@public.com / PublicPass123!")
+    print("========================\n")
+
+if __name__ == "__main__":
+    print("🚀 Script started...")
+    try:
+        seed_data()
+    except Exception as e:
+        print(f"\n💥 UNEXPECTED ERROR: {e}")
+        import traceback
+        traceback.print_exc()

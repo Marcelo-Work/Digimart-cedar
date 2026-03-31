@@ -5,15 +5,11 @@ export default defineConfig({
   plugins: [svelte()],
   server: {
     port: 5173,
-    host: true,
     proxy: {
-      '/api': 'http://backend:3000',
-      '/health': 'http://backend:3000',
-      '/media': 'http://backend:3000'
-    }
+      '/api': {
+        target: 'http://localhost:3000',
+        changeOrigin: true,
+      },
+    },
   },
-  build: {
-    outDir: 'dist',
-    sourcemap: false
-  }
 })
